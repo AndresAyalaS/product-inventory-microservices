@@ -8,6 +8,7 @@ import com.challenge.product.mapper.ProductMapper;
 import com.challenge.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -19,6 +20,7 @@ public class ProductServiceImpl implements IProductService {
     private final ProductRepository repository;
 
     @Override
+        @Transactional
     public ProductResponse create(CreateProductRequest request) {
 
         ProductEntity product = ProductEntity.builder()
@@ -33,6 +35,7 @@ public class ProductServiceImpl implements IProductService {
     }
 
     @Override
+        @Transactional(readOnly = true)
     public ProductResponse getById(UUID id) {
 
         ProductEntity product = repository.findById(id)
@@ -45,6 +48,7 @@ public class ProductServiceImpl implements IProductService {
     }
 
     @Override
+        @Transactional(readOnly = true)
     public List<ProductResponse> getAll() {
 
         return repository.findAll()

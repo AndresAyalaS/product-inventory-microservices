@@ -26,12 +26,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public JsonApiErrorResponse handleValidation(MethodArgumentNotValidException ex) {
-        String detail = ex.getBindingResult().getFieldError() != null
-                ? ex.getBindingResult().getFieldError().getDefaultMessage()
-                : "Validation error";
-        return new JsonApiErrorResponse(List.of(
-                new JsonApiError("400", "Bad Request", detail)
-        ));
+        List<JsonApiError> errors = ex.getBindingResult().getFieldErrors().stream()
+            .map(fe -> new JsonApiError("400", "Bad Request", fe.getDefaultMessage()))
+            .toList();
+        if (errors.isEmpty()) {
+            errors = List.of(new JsonApiError("400", "Bad Request", "Validation error"));
+        }
+        return new JsonApiErrorResponse(errors);
     }
 
     @ExceptionHandler(Exception.class)

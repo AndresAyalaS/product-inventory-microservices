@@ -13,6 +13,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.security.MessageDigest;
 
 @Component
 public class ApiKeyFilter extends OncePerRequestFilter {
@@ -41,7 +42,8 @@ public class ApiKeyFilter extends OncePerRequestFilter {
         }
 
         String requestApiKey = request.getHeader("X-API-KEY");
-        if (apiKey.equals(requestApiKey)) {
+        if (requestApiKey != null && MessageDigest.isEqual(
+            apiKey.getBytes(), requestApiKey.getBytes())) {
             filterChain.doFilter(request, response);
         } else {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);

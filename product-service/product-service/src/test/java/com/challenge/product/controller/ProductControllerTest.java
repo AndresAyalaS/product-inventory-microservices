@@ -147,5 +147,18 @@ class ProductControllerTest {
                         .header("X-API-KEY", "wrong-key"))
                 .andExpect(status().isUnauthorized());
     }
+
+        @Test
+        void create_shouldReturnMultipleErrors_whenMultipleFieldsAreInvalid() throws Exception {
+                // request with both name blank and price null -> expects 2 errors
+                String body = "{}";
+
+                mockMvc.perform(post("/api/products")
+                                                .header("X-API-KEY", API_KEY)
+                                                .contentType(MediaType.APPLICATION_JSON)
+                                                .content(body))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.errors", hasSize(greaterThan(1))));
+        }
 }
 
