@@ -7,7 +7,7 @@ import lombok.Data;
 @Data
 public class UpdateInventoryRequest {
 
-    @NotNull
-    @Min(0)
+    @NotNull(message = "quantity is required")
+    @Min(value = 0, message = "quantity must be at least 0")
     private Integer quantity;
 }

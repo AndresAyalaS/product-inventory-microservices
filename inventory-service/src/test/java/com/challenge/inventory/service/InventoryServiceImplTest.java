@@ -149,7 +149,7 @@ class InventoryServiceImplTest {
     void purchase_shouldDeductStockAndSavePurchase() {
         InventoryEntity entity = InventoryEntity.builder()
                 .id(UUID.randomUUID()).productId(productId).quantity(15).build();
-        when(inventoryRepository.findByProductId(productId)).thenReturn(Optional.of(entity));
+        when(inventoryRepository.findByProductIdForUpdate(productId)).thenReturn(Optional.of(entity));
         when(productClient.getProduct(productId, apiKey))
                 .thenReturn(buildProductResponse("Monitor", BigDecimal.valueOf(300)));
 
@@ -176,7 +176,7 @@ class InventoryServiceImplTest {
     void purchase_shouldThrowInsufficientInventoryException_whenStockNotEnough() {
         InventoryEntity entity = InventoryEntity.builder()
                 .id(UUID.randomUUID()).productId(productId).quantity(2).build();
-        when(inventoryRepository.findByProductId(productId)).thenReturn(Optional.of(entity));
+        when(inventoryRepository.findByProductIdForUpdate(productId)).thenReturn(Optional.of(entity));
         when(productClient.getProduct(productId, apiKey))
                 .thenReturn(buildProductResponse("TV", BigDecimal.valueOf(500)));
 
@@ -206,7 +206,7 @@ class InventoryServiceImplTest {
     void purchase_shouldThrowInventoryNotFoundException_whenInventoryNotFound() {
         when(productClient.getProduct(productId, apiKey))
                 .thenReturn(buildProductResponse("Keyboard", BigDecimal.valueOf(75)));
-        when(inventoryRepository.findByProductId(productId)).thenReturn(Optional.empty());
+        when(inventoryRepository.findByProductIdForUpdate(productId)).thenReturn(Optional.empty());
 
         PurchaseRequest request = new PurchaseRequest();
         request.setProductId(productId);

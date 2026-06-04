@@ -1,5 +1,6 @@
 package com.challenge.inventory.controller;
 
+import com.challenge.inventory.config.ApiKeyFilter;
 import com.challenge.inventory.dto.request.CreateInventoryRequest;
 import com.challenge.inventory.dto.request.PurchaseRequest;
 import com.challenge.inventory.dto.request.UpdateInventoryRequest;
@@ -20,6 +21,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -39,6 +41,7 @@ class InventoryControllerTest {
 
     private MockMvc mockMvc;
     private ObjectMapper objectMapper;
+        private static final String API_KEY = "test-key";
 
     @Mock
     private IInventoryService inventoryService;
@@ -51,9 +54,13 @@ class InventoryControllerTest {
         objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
 
+        ApiKeyFilter filter = new ApiKeyFilter();
+        ReflectionTestUtils.setField(filter, "apiKey", API_KEY);
+
         mockMvc = MockMvcBuilders
                 .standaloneSetup(inventoryController)
                 .setControllerAdvice(new GlobalExceptionHandler())
+                .addFilter(filter)
                 .build();
     }
 
@@ -70,6 +77,7 @@ class InventoryControllerTest {
         request.setQuantity(50);
 
         mockMvc.perform(post("/api/inventory")
+                        .header("X-API-KEY", API_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -92,7 +100,8 @@ class InventoryControllerTest {
 
         when(inventoryService.getByProductId(productId)).thenReturn(detail);
 
-        mockMvc.perform(get("/api/inventory/" + productId))
+        mockMvc.perform(get("/api/inventory/" + productId)
+                        .header("X-API-KEY", API_KEY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.type", is("inventory")))
                 .andExpect(jsonPath("$.data.id", is(productId.toString())))
@@ -106,7 +115,8 @@ class InventoryControllerTest {
         when(inventoryService.getByProductId(productId))
                 .thenThrow(new InventoryNotFoundException("Inventory not found for product id: " + productId));
 
-        mockMvc.perform(get("/api/inventory/" + productId))
+        mockMvc.perform(get("/api/inventory/" + productId)
+                        .header("X-API-KEY", API_KEY))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.errors[0].status", is("404")));
     }
@@ -117,7 +127,8 @@ class InventoryControllerTest {
         when(inventoryService.getByProductId(productId))
                 .thenThrow(new ProductNotFoundException("Product not found with id: " + productId));
 
-        mockMvc.perform(get("/api/inventory/" + productId))
+        mockMvc.perform(get("/api/inventory/" + productId)
+                        .header("X-API-KEY", API_KEY))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.errors[0].title", is("Not Found")));
     }
@@ -134,6 +145,7 @@ class InventoryControllerTest {
         request.setQuantity(100);
 
         mockMvc.perform(put("/api/inventory/" + productId)
+                        .header("X-API-KEY", API_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -161,6 +173,7 @@ class InventoryControllerTest {
         request.setQuantity(2);
 
         mockMvc.perform(post("/api/inventory/purchase")
+                        .header("X-API-KEY", API_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -182,6 +195,7 @@ class InventoryControllerTest {
         request.setQuantity(5);
 
         mockMvc.perform(post("/api/inventory/purchase")
+                        .header("X-API-KEY", API_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().is(422))
@@ -196,10 +210,18 @@ class InventoryControllerTest {
         request.setQuantity(0);
 
         mockMvc.perform(post("/api/inventory/purchase")
+                                                .header("X-API-KEY", API_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].status", is("400")));
     }
+
+        @Test
+        void request_shouldReturn401_whenApiKeyIsMissing() throws Exception {
+                mockMvc.perform(get("/api/inventory" + "/" + UUID.randomUUID()))
+                                .andExpect(status().isUnauthorized())
+                                .andExpect(jsonPath("$.errors[0].status", is("401")));
+        }
 }
 

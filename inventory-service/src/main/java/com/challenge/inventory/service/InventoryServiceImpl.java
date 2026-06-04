@@ -84,7 +84,7 @@ public class InventoryServiceImpl implements IInventoryService {
     public PurchaseResponse purchase(PurchaseRequest request) {
         ProductClientResponse.ProductData productData = fetchProductData(request.getProductId());
 
-        InventoryEntity inventory = inventoryRepository.findByProductId(request.getProductId())
+        InventoryEntity inventory = inventoryRepository.findByProductIdForUpdate(request.getProductId())
                 .orElseThrow(() -> new InventoryNotFoundException(
                         "Inventory not found for product id: " + request.getProductId()));
 

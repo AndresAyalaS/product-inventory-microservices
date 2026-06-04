@@ -13,7 +13,7 @@ Sistema de dos microservicios independientes desarrollados con **Java 21 + Sprin
 │                        Cliente / Postman                     │
 └────────────────────┬──────────────────────┬──────────────────┘
                      │                      │
-          X-API-KEY header         X-API-KEY header (opcional)
+          X-API-KEY header              X-API-KEY header
                      │                      │
          ┌───────────▼────────┐   ┌─────────▼────────────────┐
          │  product-service   │   │   inventory-service      │
@@ -33,7 +33,7 @@ Sistema de dos microservicios independientes desarrollados con **Java 21 + Sprin
 
 ### Comunicación entre servicios
 
-`inventory-service` consume `product-service` vía **HTTP con Feign Client**, enviando el header `X-API-KEY` en cada llamada. El `product-service` valida este header con un `OncePerRequestFilter` antes de procesar cualquier request.
+`inventory-service` consume `product-service` vía **HTTP con Feign Client**, enviando el header `X-API-KEY` en cada llamada. Ambos servicios validan este header con un `OncePerRequestFilter` antes de procesar cualquier request de negocio.
 
 ---
 
@@ -72,7 +72,7 @@ Los errores usan:
 ```
 
 ### Autenticación entre servicios: API Key
-Se implementó un `ApiKeyFilter` (Spring `OncePerRequestFilter`) en `product-service` que valida el header `X-API-KEY` en todas las peticiones (excluyendo rutas de Swagger). La clave se inyecta vía `@Value("${api.key}")` en ambos servicios.
+Se implementó un `ApiKeyFilter` (Spring `OncePerRequestFilter`) en `product-service` y `inventory-service` que valida el header `X-API-KEY` en todas las peticiones (excluyendo rutas de Swagger y endpoints de documentación). La clave se inyecta vía `@Value("${api.key}")` y se define por variable de entorno `API_KEY`.
 
 ---
 
@@ -107,7 +107,22 @@ CREATE DATABASE product_db;
 CREATE DATABASE inventory_db;
 ```
 
-2. **Configurar credenciales** en cada `application.properties` si son distintas a las predeterminadas.
+2. **Configurar variables de entorno** antes de iniciar:
+```bash
+# product-service
+export DB_PASSWORD=tu_password
+export API_KEY=tu_api_key
+
+# inventory-service
+export DB_PASSWORD=tu_password
+export API_KEY=tu_api_key
+```
+
+En PowerShell (Windows):
+```powershell
+$env:DB_PASSWORD = "tu_password"
+$env:API_KEY = "tu_api_key"
+```
 
 3. **Levantar product-service:**
 ```bash
@@ -130,7 +145,7 @@ cd inventory-service
 | product-service    | http://localhost:8081/swagger-ui/index.html      |
 | inventory-service  | http://localhost:8082/swagger-ui/index.html      |
 
-> **Importante:** Todos los endpoints del `product-service` requieren el header `X-API-KEY: secret123`.
+> **Importante:** Todos los endpoints de `product-service` e `inventory-service` requieren el header `X-API-KEY: secret123`.
 
 ---
 
@@ -155,12 +170,12 @@ cd inventory-service
 
 ### inventory-service (puerto 8082)
 
-| Método | Ruta                        | Descripción                              |
-|--------|-----------------------------|------------------------------------------|
-| POST   | `/api/inventory`            | Registrar inventario de un producto      |
-| GET    | `/api/inventory/{productId}`| Consultar inventario + info del producto |
-| PUT    | `/api/inventory/{productId}`| Actualizar cantidad en inventario        |
-| POST   | `/api/inventory/purchase`   | Realizar una compra                      |
+| Método | Ruta                        | Descripción                              | Headers requeridos |
+|--------|-----------------------------|------------------------------------------|--------------------|
+| POST   | `/api/inventory`            | Registrar inventario de un producto      | `X-API-KEY`        |
+| GET    | `/api/inventory/{productId}`| Consultar inventario + info del producto | `X-API-KEY`        |
+| PUT    | `/api/inventory/{productId}`| Actualizar cantidad en inventario        | `X-API-KEY`        |
+| POST   | `/api/inventory/purchase`   | Realizar una compra                      | `X-API-KEY`        |
 
 **Body de registro de inventario:**
 ```json
@@ -282,7 +297,7 @@ cd inventory-service
 
 ## Uso de herramientas de IA
 
-Durante el desarrollo de este proyecto se utilizó **GitHub Copilot (Claude Sonnet 4.6)** como asistente principal de desarrollo:
+Durante el desarrollo de este proyecto se utilizó **GitHub Copilot** como asistente principal de desarrollo:
 
 ### Tareas asistidas con IA:
 1. **Generación del esqueleto inicial de los microservicios** — Se generaron las estructuras de paquetes, entidades, DTOs y controllers con asistencia de IA, reduciendo el tiempo de configuración inicial.
@@ -294,7 +309,7 @@ Durante el desarrollo de este proyecto se utilizó **GitHub Copilot (Claude Sonn
 
 ### Verificación de calidad:
 - Todo el código generado por IA fue revisado manualmente línea a línea.
-- Se verificó que no haya credenciales hardcodeadas (el api.key se inyecta via `@Value`).
+- Se verificó que no haya credenciales hardcodeadas (se usan variables de entorno para `DB_PASSWORD` y `API_KEY`).
 - Los tests fueron ejecutados para confirmar que pasan correctamente.
 - Se revisó que la lógica transaccional del flujo de compra fuera atómica.
 - Se verificó el cumplimiento del estándar JSON API en todas las respuestas.

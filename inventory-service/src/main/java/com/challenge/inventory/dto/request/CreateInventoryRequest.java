@@ -8,10 +8,10 @@ import java.util.UUID;
 
 @Data
 public class CreateInventoryRequest {
-    @NotNull
+    @NotNull(message = "productId is required")
     private UUID productId;
 
-    @NotNull
-    @Min(0)
+    @NotNull(message = "quantity is required")
+    @Min(value = 0, message = "quantity must be at least 0")
     private Integer quantity;
 }
