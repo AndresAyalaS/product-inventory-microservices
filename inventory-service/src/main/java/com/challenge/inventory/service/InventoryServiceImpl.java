@@ -7,6 +7,7 @@ import com.challenge.inventory.dto.request.PurchaseRequest;
 import com.challenge.inventory.dto.request.UpdateInventoryRequest;
 import com.challenge.inventory.dto.response.InventoryDetailResponse;
 import com.challenge.inventory.dto.response.InventoryResponse;
+import com.challenge.inventory.dto.response.PurchaseHistoryItemResponse;
 import com.challenge.inventory.dto.response.PurchaseResponse;
 import com.challenge.inventory.entity.InventoryEntity;
 import com.challenge.inventory.entity.PurchaseEntity;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -118,10 +120,28 @@ public class InventoryServiceImpl implements IInventoryService {
                 .build();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<PurchaseHistoryItemResponse> getPurchaseHistoryByProductId(UUID productId) {
+        return purchaseRepository.findByProductIdOrderByPurchaseDateDesc(productId)
+                .stream()
+                .map(this::mapToPurchaseHistoryItemResponse)
+                .toList();
+    }
+
     private InventoryResponse mapToResponse(InventoryEntity inventory) {
         return InventoryResponse.builder()
                 .productId(inventory.getProductId())
                 .quantity(inventory.getQuantity())
+                .build();
+    }
+
+    private PurchaseHistoryItemResponse mapToPurchaseHistoryItemResponse(PurchaseEntity purchase) {
+        return PurchaseHistoryItemResponse.builder()
+                .id(purchase.getId())
+                .productId(purchase.getProductId())
+                .quantity(purchase.getQuantity())
+                .purchaseDate(purchase.getPurchaseDate())
                 .build();
     }
 

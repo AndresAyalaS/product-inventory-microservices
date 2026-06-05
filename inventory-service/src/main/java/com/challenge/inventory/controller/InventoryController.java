@@ -5,7 +5,9 @@ import com.challenge.inventory.dto.request.PurchaseRequest;
 import com.challenge.inventory.dto.request.UpdateInventoryRequest;
 import com.challenge.inventory.dto.response.InventoryDetailResponse;
 import com.challenge.inventory.dto.response.InventoryResponse;
+import com.challenge.inventory.dto.response.PurchaseHistoryItemResponse;
 import com.challenge.inventory.dto.response.PurchaseResponse;
+import com.challenge.inventory.jsonapi.JsonApiListResponse;
 import com.challenge.inventory.jsonapi.JsonApiResource;
 import com.challenge.inventory.jsonapi.JsonApiResponse;
 import com.challenge.inventory.service.IInventoryService;
@@ -16,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -67,6 +70,19 @@ public class InventoryController {
         PurchaseResponse purchase = inventoryService.purchase(request);
         return new JsonApiResponse<>(new JsonApiResource<>(
                 "purchases", purchase.getId().toString(), purchase));
+    }
+
+    @GetMapping("/{productId}/purchases")
+    @Operation(summary = "Get purchase history by product ID")
+    public JsonApiListResponse<PurchaseHistoryItemResponse> getPurchaseHistoryByProductId(
+            @PathVariable UUID productId) {
+
+        List<PurchaseHistoryItemResponse> purchases = inventoryService.getPurchaseHistoryByProductId(productId);
+        List<JsonApiResource<PurchaseHistoryItemResponse>> data = purchases.stream()
+                .map(purchase -> new JsonApiResource<>("purchases", purchase.getId().toString(), purchase))
+                .toList();
+
+        return new JsonApiListResponse<>(data);
     }
 }
 

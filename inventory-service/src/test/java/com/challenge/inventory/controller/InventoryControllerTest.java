@@ -6,6 +6,7 @@ import com.challenge.inventory.dto.request.PurchaseRequest;
 import com.challenge.inventory.dto.request.UpdateInventoryRequest;
 import com.challenge.inventory.dto.response.InventoryDetailResponse;
 import com.challenge.inventory.dto.response.InventoryResponse;
+import com.challenge.inventory.dto.response.PurchaseHistoryItemResponse;
 import com.challenge.inventory.dto.response.PurchaseResponse;
 import com.challenge.inventory.exception.GlobalExceptionHandler;
 import com.challenge.inventory.exception.InsufficientInventoryException;
@@ -27,6 +28,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.is;
@@ -201,6 +203,30 @@ class InventoryControllerTest {
                 .andExpect(status().is(422))
                 .andExpect(jsonPath("$.errors[0].status", is("422")))
                 .andExpect(jsonPath("$.errors[0].title", is("Unprocessable Entity")));
+    }
+
+    @Test
+    void getPurchaseHistoryByProductId_shouldReturnJsonApiList() throws Exception {
+        UUID productId = UUID.randomUUID();
+        UUID purchaseId = UUID.randomUUID();
+
+        PurchaseHistoryItemResponse historyItem = PurchaseHistoryItemResponse.builder()
+                .id(purchaseId)
+                .productId(productId)
+                .quantity(2)
+                .purchaseDate(LocalDateTime.now())
+                .build();
+
+        when(inventoryService.getPurchaseHistoryByProductId(productId))
+                .thenReturn(List.of(historyItem));
+
+        mockMvc.perform(get("/api/inventory/" + productId + "/purchases")
+                        .header("X-API-KEY", API_KEY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].type", is("purchases")))
+                .andExpect(jsonPath("$.data[0].id", is(purchaseId.toString())))
+                .andExpect(jsonPath("$.data[0].attributes.productId", is(productId.toString())))
+                .andExpect(jsonPath("$.data[0].attributes.quantity", is(2)));
     }
 
     @Test

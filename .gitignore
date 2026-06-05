@@ -8,12 +8,20 @@ target/
 .mvn/timing.properties
 
 # IntelliJ IDEA - archivos locales del workspace (no compartibles)
+.idea/
 .idea/workspace.xml
 .idea/tasks.xml
 .idea/usage.statistics.xml
 .idea/dictionaries
 .idea/shelf
 .idea/sonarlint/
+
+# Build outputs locales
+out/
+
+# Carpetas generadas no funcionales
+inventory-service/src/main/resources/static/
+inventory-service/src/main/resources/templates/
 
 # OS
 .DS_Store

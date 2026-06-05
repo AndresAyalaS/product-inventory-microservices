@@ -136,6 +136,38 @@ cd inventory-service
 ./mvnw spring-boot:run
 ```
 
+### Perfiles Spring (dev/prod)
+
+Ambos servicios usan perfiles para separar configuración local y productiva:
+
+- `application-dev.properties`: `ddl-auto=update`, `show-sql=true`.
+- `application-prod.properties`: `ddl-auto=validate`, `show-sql=false`.
+
+Activación por variable de entorno:
+
+```bash
+export SPRING_PROFILES_ACTIVE=dev
+```
+
+En PowerShell (Windows):
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE = "dev"
+```
+
+### Variables de entorno requeridas
+
+Variables mínimas para ejecución local de ambos servicios:
+
+- `DB_PASSWORD`: contraseña de PostgreSQL.
+- `API_KEY`: clave compartida para autenticación entre microservicios.
+- `SPRING_PROFILES_ACTIVE`: perfil activo (`dev` o `prod`).
+
+Variables opcionales:
+
+- `DB_URL`, `DB_USERNAME` para sobrescribir valores por defecto.
+- `PRODUCT_SERVICE_URL` en `inventory-service` para apuntar a otra URL de `product-service`.
+
 ---
 
 ## Documentación de endpoints (Swagger)
@@ -174,6 +206,7 @@ cd inventory-service
 |--------|-----------------------------|------------------------------------------|--------------------|
 | POST   | `/api/inventory`            | Registrar inventario de un producto      | `X-API-KEY`        |
 | GET    | `/api/inventory/{productId}`| Consultar inventario + info del producto | `X-API-KEY`        |
+| GET    | `/api/inventory/{productId}/purchases`| Historial de compras del producto | `X-API-KEY`        |
 | PUT    | `/api/inventory/{productId}`| Actualizar cantidad en inventario        | `X-API-KEY`        |
 | POST   | `/api/inventory/purchase`   | Realizar una compra                      | `X-API-KEY`        |
 
@@ -265,6 +298,20 @@ cd inventory-service
 **inventory-service:**
 - `InventoryServiceImplTest` — Tests unitarios del servicio (crear, consultar, actualizar, comprar, errores de stock)
 - `InventoryControllerTest` — Tests de integración del controller (todos los endpoints, casos de error)
+
+---
+
+## Git Flow y buenas prácticas de versionamiento
+
+Para esta prueba se utilizó una estrategia basada en Git Flow ligero:
+
+1. `main` como rama estable de integración final.
+2. Ramas de trabajo por alcance (`feature/*`) para implementar mejoras por microservicio.
+3. Commits atómicos y descriptivos (ejemplo: `refactor(product-service): ...`, `feat(inventory): ...`).
+4. Validación previa a merge con ejecución de tests (`./mvnw test`) en cada servicio.
+5. Integración final en `main` solo con código compilando y pruebas exitosas.
+
+Esta estrategia permitió mantener trazabilidad de cambios, reducir riesgo de regresiones y demostrar buenas prácticas de colaboración.
 
 ---
 

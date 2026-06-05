@@ -29,6 +29,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Collections;
 import java.util.Optional;
 import java.util.UUID;
@@ -229,6 +230,33 @@ class InventoryServiceImplTest {
         assertThatThrownBy(() -> inventoryService.purchase(request))
                 .isInstanceOf(ProductServiceCommunicationException.class)
                 .hasMessageContaining("unavailable");
+    }
+
+    @Test
+    void getPurchaseHistoryByProductId_shouldReturnMappedHistoryItems() {
+        PurchaseEntity first = PurchaseEntity.builder()
+                .id(UUID.randomUUID())
+                .productId(productId)
+                .quantity(2)
+                .purchaseDate(LocalDateTime.now().minusHours(1))
+                .build();
+        PurchaseEntity second = PurchaseEntity.builder()
+                .id(UUID.randomUUID())
+                .productId(productId)
+                .quantity(1)
+                .purchaseDate(LocalDateTime.now())
+                .build();
+
+        when(purchaseRepository.findByProductIdOrderByPurchaseDateDesc(productId))
+                .thenReturn(List.of(second, first));
+
+        var result = inventoryService.getPurchaseHistoryByProductId(productId);
+
+        assertThat(result).hasSize(2);
+        assertThat(result.get(0).getId()).isEqualTo(second.getId());
+        assertThat(result.get(0).getProductId()).isEqualTo(productId);
+        assertThat(result.get(0).getQuantity()).isEqualTo(1);
+        assertThat(result.get(1).getId()).isEqualTo(first.getId());
     }
 
     private FeignException.NotFound feignNotFound() {
